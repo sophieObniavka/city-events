@@ -1,4 +1,4 @@
-package com.cityevents.categories.service;
+package com.cityevents.category.service;
 
 import com.cityevents.category.dto.request.CreateCategoryRequest;
 import com.cityevents.category.dto.request.UpdateCategoryRequest;
@@ -45,7 +45,6 @@ class CategoryServiceImplTest {
 
     private CreateCategoryRequest request;
     private UpdateCategoryRequest requestUpdate;
-    private Category category;
 
 
     private static final String MUSIC = "Music";
@@ -54,25 +53,24 @@ class CategoryServiceImplTest {
     private  static final String PAINTING_EVENTS = "Painting events";
     private  static final String PLAYING_MUSIC = "Playing music";
     private  static final String DATE = "2026-01-01T10:00:00Z";
-    private static final Long categoryId = 1L;
-
-    @BeforeEach
-    void setUp() {
-        request = new CreateCategoryRequest(MUSIC, MUSIC_EVENTS);
-        requestUpdate = new UpdateCategoryRequest(MUSIC, PLAYING_MUSIC);
-        category = new Category(MUSIC, MUSIC_EVENTS);
-    }
+    private static final Long CATEGORY_ID = 1L;
 
     @Nested
     @DisplayName("Create Category")
     class CreateCategoryTests {
 
+        @BeforeEach
+        void setUp() {
+            request = new CreateCategoryRequest(MUSIC, MUSIC_EVENTS);
+        }
+
         @Test
         @DisplayName("Should create category successfully")
         void shouldCreateCategorySuccessfully() {
+            var category = createCategory();
 
             var expectedResponse = new CategoryResponse(
-                    categoryId,
+                    CATEGORY_ID,
                     MUSIC,
                     MUSIC_EVENTS,
                     true,
@@ -113,24 +111,32 @@ class CategoryServiceImplTest {
     @Nested
     @DisplayName("Update Category")
     class UpdateCategoryTests {
+
+        @BeforeEach
+        void setUp() {
+            requestUpdate = new UpdateCategoryRequest(MUSIC, PLAYING_MUSIC);
+        }
+
         @Test
         @DisplayName("Should update category successfully")
         void shouldUpdateCategorySuccessfully() {
-            var expectedResponse = new CategoryResponse(categoryId, MUSIC, PLAYING_MUSIC, true, Instant.parse(DATE));
+            var category = createCategory();
 
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.of(category));
+            var expectedResponse = new CategoryResponse(CATEGORY_ID, MUSIC, PLAYING_MUSIC, true, Instant.parse(DATE));
 
-            given(categoryRepository.existsByNameIgnoreCaseAndIdNot(MUSIC, categoryId)).willReturn(false);
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.of(category));
+
+            given(categoryRepository.existsByNameIgnoreCaseAndIdNot(MUSIC, CATEGORY_ID)).willReturn(false);
 
             given(categoryMapper.toResponse(category)).willReturn(expectedResponse);
 
-            var actualResponse = categoryService.updateCategory(categoryId, requestUpdate);
+            var actualResponse = categoryService.updateCategory(CATEGORY_ID, requestUpdate);
 
             assertThat(actualResponse).isEqualTo(expectedResponse);
 
-            then(categoryRepository).should().findById(categoryId);
+            then(categoryRepository).should().findById(CATEGORY_ID);
 
-            then(categoryRepository).should().existsByNameIgnoreCaseAndIdNot(MUSIC, categoryId);
+            then(categoryRepository).should().existsByNameIgnoreCaseAndIdNot(MUSIC, CATEGORY_ID);
 
             then(categoryMapper).should().toResponse(category);
         }
@@ -138,15 +144,17 @@ class CategoryServiceImplTest {
         @Test
         @DisplayName("Should update only description when name is not provided")
         void shouldUpdateOnlyDescriptionWhenNameIsNotProvided() {
+            var category = createCategory();
+
             var request = new UpdateCategoryRequest(null, PLAYING_MUSIC);
 
-            var expectedResponse = new CategoryResponse(categoryId, MUSIC, PLAYING_MUSIC, true, Instant.parse(DATE));
+            var expectedResponse = new CategoryResponse(CATEGORY_ID, MUSIC, PLAYING_MUSIC, true, Instant.parse(DATE));
 
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.of(category));
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.of(category));
 
             given(categoryMapper.toResponse(category)).willReturn(expectedResponse);
 
-            var actualResponse = categoryService.updateCategory(categoryId, request);
+            var actualResponse = categoryService.updateCategory(CATEGORY_ID, request);
 
             assertThat(actualResponse).isEqualTo(expectedResponse);
             assertThat(category.getName()).isEqualTo(MUSIC);
@@ -163,13 +171,13 @@ class CategoryServiceImplTest {
 
             var request = new UpdateCategoryRequest(PAINTING, "Painting for adults");
 
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.of(new Category(MUSIC, MUSIC_EVENTS)));
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.of(new Category(MUSIC, MUSIC_EVENTS)));
 
-            given(categoryRepository.existsByNameIgnoreCaseAndIdNot(PAINTING, categoryId)).willReturn(true);
+            given(categoryRepository.existsByNameIgnoreCaseAndIdNot(PAINTING, CATEGORY_ID)).willReturn(true);
 
-            assertThatThrownBy(() -> categoryService.updateCategory(categoryId, request)).isInstanceOf(CategoryAlreadyExistsException.class);
+            assertThatThrownBy(() -> categoryService.updateCategory(CATEGORY_ID, request)).isInstanceOf(CategoryAlreadyExistsException.class);
 
-            then(categoryRepository).should().existsByNameIgnoreCaseAndIdNot(PAINTING, categoryId);
+            then(categoryRepository).should().existsByNameIgnoreCaseAndIdNot(PAINTING, CATEGORY_ID);
 
             verifyNoInteractions(categoryMapper);
         }
@@ -181,18 +189,19 @@ class CategoryServiceImplTest {
         @Test
         @DisplayName("Should return category when it exists")
         void shouldReturnCategoryWhenItExists() {
+            var category = createCategory();
 
-            var expectedResponse = new CategoryResponse(categoryId, MUSIC, MUSIC_EVENTS, true, Instant.parse(DATE));
+            var expectedResponse = new CategoryResponse(CATEGORY_ID, MUSIC, MUSIC_EVENTS, true, Instant.parse(DATE));
 
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.of(category));
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.of(category));
 
             given(categoryMapper.toResponse(category)).willReturn(expectedResponse);
 
-            var actualResponse = categoryService.getCategoryById(categoryId);
+            var actualResponse = categoryService.getCategoryById(CATEGORY_ID);
 
             assertThat(actualResponse).isEqualTo(expectedResponse);
 
-            then(categoryRepository).should().findById(categoryId);
+            then(categoryRepository).should().findById(CATEGORY_ID);
 
             then(categoryMapper).should().toResponse(category);
         }
@@ -200,11 +209,11 @@ class CategoryServiceImplTest {
         @Test
         @DisplayName("Should throw exception when category does not exist")
         void shouldThrowExceptionWhenCategoryDoesNotExist() {
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.empty());
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> categoryService.getCategoryById(categoryId)).isInstanceOf(CategoryNotFoundException.class);
+            assertThatThrownBy(() -> categoryService.getCategoryById(CATEGORY_ID)).isInstanceOf(CategoryNotFoundException.class);
 
-            then(categoryRepository).should().findById(categoryId);
+            then(categoryRepository).should().findById(CATEGORY_ID);
 
             verifyNoInteractions(categoryMapper);
         }
@@ -217,12 +226,12 @@ class CategoryServiceImplTest {
         @Test
         @DisplayName("Should return all active categories")
         void shouldReturnAllActiveCategories() {
-            var musicCategory = category;
+            var musicCategory = createCategory();
             var paintingCategory = new Category(PAINTING, PAINTING_EVENTS);
 
             var categories = List.of(musicCategory, paintingCategory);
 
-            var musicResponse = new CategoryResponse(categoryId, MUSIC, MUSIC_EVENTS, true, Instant.parse(DATE));
+            var musicResponse = new CategoryResponse(CATEGORY_ID, MUSIC, MUSIC_EVENTS, true, Instant.parse(DATE));
 
             var paintingResponse = new CategoryResponse(2L, PAINTING, PAINTING_EVENTS, true, Instant.parse(DATE));
 
@@ -247,15 +256,17 @@ class CategoryServiceImplTest {
         @Test
         @DisplayName("Should activate category successfully")
         void shouldActivateCategorySuccessfully() {
+            var category = createCategory();
+
             category.deactivate();
 
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.of(category));
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.of(category));
 
-            categoryService.activateCategory(categoryId);
+            categoryService.activateCategory(CATEGORY_ID);
 
             assertThat(category.isActive()).isTrue();
 
-            then(categoryRepository).should().findById(categoryId);
+            then(categoryRepository).should().findById(CATEGORY_ID);
         }
     }
 
@@ -266,14 +277,19 @@ class CategoryServiceImplTest {
         @Test
         @DisplayName("Should deactivate category successfully")
         void shouldDeactivateCategorySuccessfully() {
+            var category = createCategory();
 
-            given(categoryRepository.findById(categoryId)).willReturn(Optional.of(category));
+            given(categoryRepository.findById(CATEGORY_ID)).willReturn(Optional.of(category));
 
-            categoryService.deactivateCategory(categoryId);
+            categoryService.deactivateCategory(CATEGORY_ID);
 
             assertThat(category.isActive()).isFalse();
 
-            then(categoryRepository).should().findById(categoryId);
+            then(categoryRepository).should().findById(CATEGORY_ID);
         }
+    }
+
+    private Category createCategory() {
+        return new Category(MUSIC, MUSIC_EVENTS);
     }
 }
