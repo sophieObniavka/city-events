@@ -6,6 +6,7 @@ import com.cityevents.category.dto.response.CategoryResponse;
 import com.cityevents.category.entity.Category;
 import com.cityevents.category.exception.CategoryAlreadyExistsException;
 import com.cityevents.category.exception.CategoryNotFoundException;
+import com.cityevents.category.exception.InvalidCategoryNameException;
 import com.cityevents.category.mapper.CategoryMapper;
 import com.cityevents.category.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
@@ -43,13 +44,21 @@ public class CategoryServiceImpl implements CategoryService {
     public CategoryResponse updateCategory(Long id, UpdateCategoryRequest request) {
         var category = getCategoryOrThrow(id);
 
-        String normalizedName = request.name().trim();
+        if (request.name() != null) {
+            String normalizedName = request.name().trim();
 
-        if (categoryRepository.existsByNameIgnoreCaseAndIdNot(normalizedName, id)) {
-            throw new CategoryAlreadyExistsException(normalizedName);
+            if (normalizedName.isBlank()) {
+                throw new InvalidCategoryNameException();
+            }
+
+            if (categoryRepository.existsByNameIgnoreCaseAndIdNot(normalizedName, id)) {
+                throw new CategoryAlreadyExistsException(normalizedName);
+            }
+
+            category.rename(normalizedName);
         }
 
-        categoryMapper.updateCategory(request, category);
+        category.updateDescription(request.description());
 
         return categoryMapper.toResponse(category);
     }
